@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Adem</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Adem">
+<meta name="theme-color" content="#26363C">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root{
+    --bg:#26363C; --surface:#2F4147; --surface2:#374B52;
+    --sage:#84B59F; --mist:#C7D8D1; --muted:#8FA6A0;
+    --slate:#5E8B99; --gold:#D8C39A; --ink:#EAF2EF;
+    --serif:"New York", ui-serif, Georgia, serif;
+    --sans:-apple-system, system-ui, "Helvetica Neue", sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); height:100%; overflow:hidden;
+    -webkit-user-select:none; user-select:none; touch-action:manipulation}
+  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+
+  .screen{position:absolute; inset:0; display:none; flex-direction:column;
+    padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 18px);
+    overflow-y:auto; -webkit-overflow-scrolling:touch}
+  .screen.active{display:flex}
+
+  /* ---------- HOME ---------- */
+  .apptitle{font-family:var(--serif); font-size:34px; letter-spacing:.14em; font-weight:600; margin:10px 0 2px}
+  .subtitle{color:var(--muted); font-size:14px; margin-bottom:22px}
+  .exlist{display:flex; flex-direction:column; gap:10px; padding-bottom:20px}
+  .exrow{background:var(--surface); border-radius:16px; padding:15px 16px; display:flex; align-items:center; gap:14px; cursor:pointer; border:1px solid rgba(199,216,209,.06)}
+  .exrow:active{background:var(--surface2)}
+  .exdot{width:40px; height:40px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
+    border:1.5px solid var(--sage); color:var(--sage); font-size:11px; font-weight:600; letter-spacing:.02em}
+  .exrow h2{margin:0; font-size:16.5px; font-weight:600; font-family:var(--serif); letter-spacing:.01em}
+  .exrow p{margin:2px 0 0; font-size:12.5px; color:var(--muted)}
+  .exmoment{margin-left:auto; font-size:10px; letter-spacing:.12em; color:var(--slate); text-transform:uppercase; text-align:right; flex:none}
+
+  /* ---------- CONFIG ---------- */
+  .back{background:none; border:none; color:var(--muted); font-size:15px; padding:6px 0; text-align:left; cursor:pointer; font-family:var(--sans)}
+  .cfgtitle{font-family:var(--serif); font-size:27px; font-weight:600; margin:6px 0 2px}
+  .cfgpattern{color:var(--sage); font-size:14px; margin-bottom:18px}
+  .cfgblock{background:var(--surface); border-radius:16px; padding:14px 16px; margin-bottom:12px}
+  .cfgblock h3{margin:0 0 10px; font-size:11px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase; font-weight:600}
+  .rowline{display:flex; align-items:center; justify-content:space-between; padding:7px 0; gap:12px}
+  .rowline label{font-size:15px}
+  .rowsub{font-size:12px; color:var(--muted); margin-top:1px}
+  .seg{display:flex; background:var(--bg); border-radius:12px; padding:3px; gap:3px}
+  .seg button{flex:1; border:none; background:none; color:var(--muted); padding:8px 4px; border-radius:9px; font-size:14px; font-family:var(--sans); cursor:pointer}
+  .seg button.on{background:var(--sage); color:var(--bg); font-weight:600}
+  input[type=range]{-webkit-appearance:none; width:100%; height:30px; background:none}
+  input[type=range]::-webkit-slider-runnable-track{height:4px; border-radius:2px; background:var(--surface2)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:26px; height:26px; border-radius:50%; background:var(--sage); margin-top:-11px; border:none}
+  .switch{position:relative; width:50px; height:30px; flex:none}
+  .switch input{opacity:0; width:0; height:0}
+  .knob{position:absolute; inset:0; background:var(--surface2); border-radius:15px; transition:background .2s}
+  .knob:before{content:""; position:absolute; width:24px; height:24px; border-radius:50%; background:var(--mist); top:3px; left:3px; transition:transform .2s}
+  .switch input:checked + .knob{background:var(--sage)}
+  .switch input:checked + .knob:before{transform:translateX(20px)}
+  .bignum{font-family:var(--serif); font-size:20px; color:var(--sage); min-width:74px; text-align:right}
+  .startbtn{margin-top:6px; background:var(--sage); color:var(--bg); border:none; border-radius:16px;
+    padding:17px; font-size:17px; font-weight:600; font-family:var(--sans); cursor:pointer; letter-spacing:.02em}
+  .startbtn:active{opacity:.85}
+  .custgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px 16px}
+  .custgrid .cell label{font-size:13px; color:var(--muted)}
+  .cellval{font-family:var(--serif); font-size:18px; color:var(--sage)}
+
+  /* ---------- SESSION ---------- */
+  #sessie{padding-left:0; padding-right:0; overflow:hidden}
+  .sess-top{display:flex; justify-content:space-between; align-items:baseline; padding:4px 24px 0}
+  .sess-ex{font-size:11px; letter-spacing:.16em; color:var(--muted); text-transform:uppercase}
+  .sess-left{font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
+  .stage{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:0}
+  .rings{position:relative; width:min(72vw,320px); height:min(72vw,320px)}
+  .ring{position:absolute; border-radius:50%; border:1.5px solid var(--sage)}
+  .ring.r1{inset:0; opacity:.28}
+  .ring.r2{inset:11%; opacity:.42}
+  .ring.r3{inset:22%; opacity:.6}
+  #disc{position:absolute; inset:30%; border-radius:50%; background:var(--sage); opacity:.92;
+    transform:scale(.55); will-change:transform}
+  .phase{font-family:var(--serif); font-size:29px; font-weight:600; margin-top:30px; min-height:38px; letter-spacing:.02em}
+  .count{font-size:17px; color:var(--mist); margin-top:4px; min-height:24px; font-variant-numeric:tabular-nums}
+  .verse{max-width:82%; text-align:center; font-family:var(--serif); font-style:italic; font-size:15.5px;
+    line-height:1.5; color:var(--gold); margin-top:18px; min-height:52px; opacity:0; transition:opacity 1.2s}
+  .verse.show{opacity:.95}
+  .sess-bottom{display:flex; gap:12px; padding:0 24px}
+  .sess-bottom button{flex:1; border-radius:14px; border:1px solid rgba(199,216,209,.25); background:none;
+    color:var(--mist); padding:14px; font-size:15px; font-family:var(--sans); cursor:pointer}
+  .cyclelabel{text-align:center; color:var(--muted); font-size:12.5px; margin-bottom:14px; font-variant-numeric:tabular-nums}
+
+  /* ---------- DONE ---------- */
+  #klaar{align-items:center; justify-content:center; text-align:center}
+  .donerings{width:120px; height:120px; position:relative; margin-bottom:26px}
+  .donetitle{font-family:var(--serif); font-size:28px; font-weight:600; margin:0 0 6px}
+  .donestats{color:var(--muted); font-size:15px; line-height:1.7; margin-bottom:34px}
+  .donestats b{color:var(--sage); font-weight:600}
+
+  @media (prefers-reduced-motion: reduce){ #disc{transition:none} .verse{transition:opacity .3s} }
+</style>
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<div class="screen active" id="home">
+  <div class="apptitle">ADEM</div>
+  <div class="subtitle">Kies een oefening</div>
+  <div class="exlist" id="exlist"></div>
+</div>
+
+<!-- ============ CONFIG ============ -->
+<div class="screen" id="config">
+  <button class="back" onclick="show('home')">&#8249; Terug</button>
+  <div class="cfgtitle" id="cfg-name"></div>
+  <div class="cfgpattern" id="cfg-pattern"></div>
+
+  <div class="cfgblock" id="blk-tempo" style="display:none">
+    <h3>Tempo</h3>
+    <div class="seg" id="tempo-seg"></div>
+  </div>
+
+  <div class="cfgblock" id="blk-custom" style="display:none">
+    <h3>Eigen patroon (seconden)</h3>
+    <div class="custgrid">
+      <div class="cell"><label>Adem in</label><div class="cellval" id="cv-in">4</div><input type="range" min="2" max="12" step="0.5" value="4" id="cs-in"></div>
+      <div class="cell"><label>Vasthouden</label><div class="cellval" id="cv-h1">0</div><input type="range" min="0" max="12" step="0.5" value="0" id="cs-h1"></div>
+      <div class="cell"><label>Adem uit</label><div class="cellval" id="cv-out">6</div><input type="range" min="2" max="16" step="0.5" value="6" id="cs-out"></div>
+      <div class="cell"><label>Vasthouden</label><div class="cellval" id="cv-h2">0</div><input type="range" min="0" max="12" step="0.5" value="0" id="cs-h2"></div>
+    </div>
+  </div>
+
+  <div class="cfgblock">
+    <h3>Sessie</h3>
+    <div class="rowline"><label>Duur</label><span class="bignum" id="dur-lbl">5 min</span></div>
+    <input type="range" min="2" max="15" step="1" value="5" id="dur">
+  </div>
+
+  <div class="cfgblock">
+    <h3>Geluid</h3>
+    <div class="rowline">
+      <div><label>Fasetonen</label><div class="rowsub">Zachte toon bij elke overgang</div></div>
+      <label class="switch"><input type="checkbox" id="sw-tones" checked><span class="knob"></span></label>
+    </div>
+    <input type="range" min="0" max="100" value="60" id="vol-tones">
+    <div class="rowline" style="margin-top:6px">
+      <div><label>Ambient onderlaag</label><div class="rowsub">Doorlopende rustgevende klank</div></div>
+      <label class="switch"><input type="checkbox" id="sw-amb"><span class="knob"></span></label>
+    </div>
+    <input type="range" min="0" max="100" value="40" id="vol-amb">
+  </div>
+
+  <div class="cfgblock">
+    <div class="rowline">
+      <div><label>Psalm 23 als anker</label><div class="rowsub">E&eacute;n vers per ademcyclus</div></div>
+      <label class="switch"><input type="checkbox" id="sw-anchor"><span class="knob"></span></label>
+    </div>
+  </div>
+
+  <button class="startbtn" id="startbtn">Start sessie</button>
+</div>
+
+<!-- ============ SESSION ============ -->
+<div class="screen" id="sessie">
+  <div class="sess-top"><span class="sess-ex" id="s-ex"></span><span class="sess-left" id="s-left"></span></div>
+  <div class="stage">
+    <div class="rings">
+      <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+      <div id="disc"></div>
+    </div>
+    <div class="phase" id="s-phase"></div>
+    <div class="count" id="s-count"></div>
+    <div class="verse" id="s-verse"></div>
+  </div>
+  <div class="cyclelabel" id="s-cycle"></div>
+  <div class="sess-bottom">
+    <button id="pausebtn">Pauzeer</button>
+    <button onclick="stopSession(false)">Stop</button>
+  </div>
+</div>
+
+<!-- ============ DONE ============ -->
+<div class="screen" id="klaar">
+  <div class="donerings">
+    <div class="ring r1" style="position:absolute;inset:0;opacity:.3"></div>
+    <div class="ring" style="position:absolute;inset:14%;opacity:.55"></div>
+    <div style="position:absolute;inset:32%;border-radius:50%;background:var(--sage)"></div>
+  </div>
+  <h2 class="donetitle">Rustig afgerond</h2>
+  <div class="donestats" id="done-stats"></div>
+  <button class="startbtn" style="width:100%;max-width:340px" onclick="show('home')">Terug naar overzicht</button>
+</div>
+
+<script>
+"use strict";
+/* ============ DATA ============ */
+const EX = [
+  { id:"coh",  name:"Coherentie-ademhaling", moment:"Rust", pat:"tempo instelbaar",
+    tempos:[["5-5",5,5],["5.5-5.5",5.5,5.5],["6-6",6,6]],
+    make:(t)=>[ph("Adem in",t[1],"in"), ph("Adem uit",t[2],"out")] },
+  { id:"box",  name:"Box breathing", moment:"Voorbereiding", pat:"4 in \u00B7 4 vast \u00B7 4 uit \u00B7 4 vast",
+    make:()=>[ph("Adem in",4,"in"), ph("Vasthouden",4,"hold"), ph("Adem uit",4,"out"), ph("Vasthouden",4,"hold")] },
+  { id:"46",   name:"4-6 ademhaling", moment:"Acuut", pat:"4 in (neus) \u00B7 6 uit (mond)",
+    make:()=>[ph("Adem in \u2014 neus",4,"in"), ph("Adem uit \u2014 mond",6,"out")] },
+  { id:"sigh", name:"Physiological sigh", moment:"Herstel", pat:"2\u00D7 kort in \u00B7 lang uit",
+    make:()=>[ph("Adem in",1.6,"inp"), ph("Nog iets bij",1.0,"in2"), ph("Lang uit",6,"out")] },
+  { id:"478",  name:"4-7-8 ademhaling", moment:"Slaap", pat:"4 in (neus) \u00B7 7 vast \u00B7 8 uit (mond)",
+    make:()=>[ph("Adem in \u2014 neus",4,"in"), ph("Vasthouden",7,"hold"), ph("Adem uit \u2014 mond",8,"out")] },
+  { id:"vrij", name:"Eigen tempo", moment:"Vrij", pat:"stel zelf samen",
+    make:(c)=>{ const p=[ph("Adem in",c.in,"in")]; if(c.h1>0)p.push(ph("Vasthouden",c.h1,"hold"));
+      p.push(ph("Adem uit",c.out,"out")); if(c.h2>0)p.push(ph("Vasthouden",c.h2,"hold")); return p; } },
+];
+function ph(label,dur,kind){ return {label,dur,kind}; }
+
+/* Psalm 23 — Statenvertaling (publiek domein), in leesfragmenten */
+const PSALM = [
+  "De HEERE is mijn Herder, mij zal niets ontbreken.",
+  "Hij doet mij nederliggen in grazige weiden.",
+  "Hij voert mij zachtjes aan zeer stille wateren.",
+  "Hij verkwikt mijn ziel.",
+  "Hij leidt mij in het spoor der gerechtigheid, om Zijns Naams wil.",
+  "Al ging ik ook in een dal der schaduw des doods, ik zou geen kwaad vrezen.",
+  "Want Gij zijt met mij.",
+  "Uw stok en Uw staf, die vertroosten mij.",
+  "Gij richt de tafel toe voor mijn aangezicht.",
+  "Gij maakt mijn hoofd vet met olie, mijn beker is overvloeiende.",
+  "Het goede en de weldadigheid zullen mij volgen, al de dagen mijns levens.",
+  "En ik zal in het huis des HEEREN blijven, in lengte van dagen.",
+];
+
+/* ============ STATE & SETTINGS ============ */
+const S = loadSettings();
+function loadSettings(){
+  try{ return Object.assign({dur:5, tones:true, volT:60, amb:false, volA:40, anchor:false,
+    tempoIx:2, custom:{in:4,h1:0,out:6,h2:0}}, JSON.parse(localStorage.getItem("adem.settings")||"{}")); }
+  catch(e){ return {dur:5,tones:true,volT:60,amb:false,volA:40,anchor:false,tempoIx:2,custom:{in:4,h1:0,out:6,h2:0}}; }
+}
+function saveSettings(){ try{ localStorage.setItem("adem.settings", JSON.stringify(S)); }catch(e){} }
+
+let currentEx = null;
+
+/* ============ NAVIGATION ============ */
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active"); }
+
+/* ============ HOME LIST ============ */
+const list = document.getElementById("exlist");
+EX.forEach(ex=>{
+  const row = document.createElement("div"); row.className="exrow";
+  const patTxt = ex.id==="coh" ? "5-5 \u00B7 5.5-5.5 \u00B7 6-6" : ex.pat;
+  row.innerHTML = `<div class="exdot">${ex.id==="coh"?"6-6":ex.id==="box"?"4\u00D74":ex.id==="46"?"4-6":ex.id==="sigh"?"2+1":ex.id==="478"?"478":"\u2699"}</div>
+    <div><h2>${ex.name}</h2><p>${patTxt}</p></div><div class="exmoment">${ex.moment}</div>`;
+  row.onclick = ()=>openConfig(ex);
+  list.appendChild(row);
+});
+
+/* ============ CONFIG ============ */
+function openConfig(ex){
+  currentEx = ex;
+  document.getElementById("cfg-name").textContent = ex.name;
+  document.getElementById("cfg-pattern").textContent = ex.pat;
+  document.getElementById("blk-tempo").style.display = ex.tempos ? "block" : "none";
+  document.getElementById("blk-custom").style.display = ex.id==="vrij" ? "block" : "none";
+  if(ex.tempos){
+    const seg = document.getElementById("tempo-seg"); seg.innerHTML="";
+    ex.tempos.forEach((t,i)=>{
+      const b=document.createElement("button"); b.textContent=t[0];
+      b.className = i===S.tempoIx ? "on":"";
+      b.onclick=()=>{ S.tempoIx=i; saveSettings(); seg.querySelectorAll("button").forEach((x,j)=>x.className=j===i?"on":""); };
+      seg.appendChild(b);
+    });
+  }
+  // restore settings into controls
+  document.getElementById("dur").value=S.dur; document.getElementById("dur-lbl").textContent=S.dur+" min";
+  document.getElementById("sw-tones").checked=S.tones; document.getElementById("vol-tones").value=S.volT;
+  document.getElementById("sw-amb").checked=S.amb;     document.getElementById("vol-amb").value=S.volA;
+  document.getElementById("sw-anchor").checked=S.anchor;
+  ["in","h1","out","h2"].forEach(k=>{
+    document.getElementById("cs-"+k).value=S.custom[k];
+    document.getElementById("cv-"+k).textContent=fmt(S.custom[k]);
+  });
+  show("config");
+}
+function fmt(v){ return (v%1===0)? String(v) : String(v).replace(".",","); }
+
+document.getElementById("dur").oninput = e=>{ S.dur=+e.target.value; document.getElementById("dur-lbl").textContent=S.dur+" min"; saveSettings(); };
+document.getElementById("sw-tones").onchange = e=>{ S.tones=e.target.checked; saveSettings(); };
+document.getElementById("vol-tones").oninput = e=>{ S.volT=+e.target.value; saveSettings(); };
+document.getElementById("sw-amb").onchange = e=>{ S.amb=e.target.checked; saveSettings(); if(running){ S.amb?startAmbient():stopAmbient(); } };
+document.getElementById("vol-amb").oninput = e=>{ S.volA=+e.target.value; saveSettings(); if(ambGain) ambGain.gain.value=ambLevel(); };
+document.getElementById("sw-anchor").onchange = e=>{ S.anchor=e.target.checked; saveSettings(); };
+["in","h1","out","h2"].forEach(k=>{
+  document.getElementById("cs-"+k).oninput = e=>{ S.custom[k]=+e.target.value;
+    document.getElementById("cv-"+k).textContent=fmt(S.custom[k]); saveSettings(); };
+});
+
+/* ============ AUDIO ============ */
+let AC=null, ambNodes=null, ambGain=null;
+function audio(){ if(!AC){ AC = new (window.AudioContext||window.webkitAudioContext)(); }
+  if(AC.state==="suspended") AC.resume(); return AC; }
+const TONE = { in:392, inp:392, in2:440, hold:330, out:262 };
+function playTone(kind, dur){
+  if(!S.tones || S.volT===0) return;
+  const ctx=audio(), t=ctx.currentTime;
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type="sine"; o.frequency.value=TONE[kind]||330;
+  const peak = 0.22*(S.volT/100);
+  const len = Math.min(1.1, Math.max(0.5, dur*0.35));
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(peak, t+0.06);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+len);
+  o.connect(g).connect(ctx.destination);
+  o.start(t); o.stop(t+len+0.05);
+}
+function ambLevel(){ return 0.10*(S.volA/100); }
+function startAmbient(){
+  if(ambNodes || !S.amb || S.volA===0) return;
+  const ctx=audio(), t=ctx.currentTime;
+  const o1=ctx.createOscillator(), o2=ctx.createOscillator();
+  o1.type="triangle"; o2.type="sine";
+  o1.frequency.value=110; o2.frequency.value=110.6;
+  const f=ctx.createBiquadFilter(); f.type="lowpass"; f.frequency.value=420; f.Q.value=0.4;
+  ambGain=ctx.createGain(); ambGain.gain.setValueAtTime(0.0001,t);
+  ambGain.gain.exponentialRampToValueAtTime(Math.max(0.0002,ambLevel()), t+2.5);
+  const lfo=ctx.createOscillator(), lg=ctx.createGain();
+  lfo.frequency.value=0.06; lg.gain.value=ambLevel()*0.4;
+  lfo.connect(lg).connect(ambGain.gain);
+  o1.connect(f); o2.connect(f); f.connect(ambGain).connect(ctx.destination);
+  o1.start(); o2.start(); lfo.start();
+  ambNodes=[o1,o2,lfo];
+}
+function stopAmbient(){
+  if(!ambNodes) return;
+  const ctx=AC, t=ctx.currentTime;
+  try{ ambGain.gain.cancelScheduledValues(t); ambGain.gain.setValueAtTime(ambGain.gain.value,t);
+    ambGain.gain.exponentialRampToValueAtTime(0.0001,t+1.2); }catch(e){}
+  const nodes=ambNodes; ambNodes=null;
+  setTimeout(()=>{ nodes.forEach(n=>{try{n.stop()}catch(e){}}); ambGain=null; },1400);
+}
+function endChime(){
+  if(!S.tones || S.volT===0) return;
+  const ctx=audio(), t0=ctx.currentTime;
+  [392,330,262].forEach((f,i)=>{
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type="sine"; o.frequency.value=f;
+    const t=t0+i*0.55, peak=0.20*(S.volT/100);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(peak,t+0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+1.3);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t+1.4);
+  });
+}
+
+/* ============ SESSION ENGINE ============ */
+const disc=document.getElementById("disc");
+const elPhase=document.getElementById("s-phase"), elCount=document.getElementById("s-count");
+const elLeft=document.getElementById("s-left"), elCycle=document.getElementById("s-cycle");
+const elVerse=document.getElementById("s-verse");
+let running=false, paused=false, raf=null, wakeLock=null;
+let phases=[], phIx=0, phStart=0, pauseAt=0, sessEnd=0, cycles=0, sessStartT=0, verseIx=0, totalDur=0;
+const SMIN=0.55;
+
+function scaleFor(kind, p){ // p: 0..1 progress in phase
+  const e = p<.5 ? 2*p*p : 1-Math.pow(-2*p+2,2)/2; // easeInOut
+  if(kind==="in")   return SMIN + (1-SMIN)*e;
+  if(kind==="inp")  return SMIN + (0.85-SMIN)*e;
+  if(kind==="in2")  return 0.85 + 0.15*e;
+  if(kind==="out")  return 1 - (1-SMIN)*e;
+  return null; // hold: keep
+}
+function startSession(){
+  const ex=currentEx;
+  phases = ex.id==="coh" ? ex.make(ex.tempos[S.tempoIx])
+         : ex.id==="vrij"? ex.make(S.custom)
+         : ex.make();
+  totalDur = S.dur*60;
+  document.getElementById("s-ex").textContent = ex.name + (ex.id==="coh" ? " \u00B7 "+ex.tempos[S.tempoIx][0] : "");
+  elVerse.classList.remove("show"); elVerse.textContent="";
+  cycles=0; phIx=0; verseIx=0; running=true; paused=false;
+  document.getElementById("pausebtn").textContent="Pauzeer";
+  show("sessie");
+  audio(); if(S.amb) startAmbient();
+  requestWakeLock();
+  const now=performance.now();
+  sessStartT=now; sessEnd=now+totalDur*1000; phStart=now;
+  playTone(phases[0].kind, phases[0].dur);
+  if(S.anchor) showVerse();
+  raf=requestAnimationFrame(tick);
+}
+function showVerse(){
+  elVerse.textContent = PSALM[verseIx % PSALM.length];
+  elVerse.classList.add("show");
+}
+function tick(now){
+  if(!running) return;
+  if(paused){ raf=requestAnimationFrame(tick); return; }
+  const phDur = phases[phIx].dur*1000;
+  let p = (now-phStart)/phDur;
+  if(p>=1){
+    phStart += phDur; phIx=(phIx+1)%phases.length;
+    if(phIx===0){ cycles++; if(S.anchor){ verseIx++; showVerse(); } }
+    if(now>=sessEnd){ finishSession(); return; }
+    playTone(phases[phIx].kind, phases[phIx].dur);
+    p=(now-phStart)/(phases[phIx].dur*1000);
+  }
+  const cur=phases[phIx];
+  const sc=scaleFor(cur.kind, Math.min(Math.max(p,0),1));
+  if(sc!==null) disc.style.transform=`scale(${sc.toFixed(4)})`;
+  elPhase.textContent=cur.label;
+  elCount.textContent=Math.ceil(cur.dur - p*cur.dur);
+  const left=Math.max(0,(sessEnd-now)/1000);
+  elLeft.textContent = mmss(left);
+  elCycle.textContent = "Cyclus "+(cycles+1);
+  raf=requestAnimationFrame(tick);
+}
+function mmss(s){ const m=Math.floor(s/60), ss=Math.floor(s%60); return m+":"+String(ss).padStart(2,"0"); }
+
+document.getElementById("startbtn").onclick=startSession;
+document.getElementById("pausebtn").onclick=()=>{
+  if(!running) return;
+  paused=!paused;
+  const now=performance.now();
+  if(paused){ pauseAt=now; stopAmbient(); document.getElementById("pausebtn").textContent="Hervat"; elPhase.textContent="Gepauzeerd"; }
+  else{ const gap=now-pauseAt; phStart+=gap; sessEnd+=gap; sessStartT+=gap;
+    if(S.amb) startAmbient(); document.getElementById("pausebtn").textContent="Pauzeer"; }
+};
+function stopSession(finished){
+  running=false; cancelAnimationFrame(raf); stopAmbient(); releaseWakeLock();
+  if(finished){
+    endChime();
+    const mins=Math.round((performance.now()-sessStartT)/60000);
+    document.getElementById("done-stats").innerHTML =
+      `${currentEx.name}<br><b>${cycles}</b> ademcycli \u00B7 <b>${mins||S.dur}</b> min`;
+    show("klaar");
+  } else { show("config"); }
+}
+function finishSession(){ stopSession(true); }
+
+/* ============ WAKE LOCK ============ */
+async function requestWakeLock(){
+  try{ if("wakeLock" in navigator){ wakeLock=await navigator.wakeLock.request("screen"); } }catch(e){}
+}
+function releaseWakeLock(){ try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){} }
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible" && running && !paused) requestWakeLock();
+});
+
+/* ============ SERVICE WORKER ============ */
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+}
+</script>
+</body>
+</html>
